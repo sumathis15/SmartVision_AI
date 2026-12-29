@@ -101,7 +101,7 @@ if samples:
         with cols[i % 5]:
             st.image(Image.open(path), caption=name, use_container_width=True)
 else:
-    st.caption("Sample crops appear here when `smartvision_dataset/classification/` is present. They are optional on the hosted demo.")
+    st.caption("Sample crops appear here when `demo_images/classification/` is present. They are optional on the hosted demo.")
 
 st.subheader("Model status")
 cols = st.columns(5)

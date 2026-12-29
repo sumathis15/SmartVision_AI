@@ -12,6 +12,7 @@ from src.config import (
     CLASS_NAMES,
     DEFAULT_CONFIDENCE,
     DEFAULT_IOU,
+    DEMO_CLASSIFICATION_DIR,
     IMAGE_SIZE,
     NAME_TO_IDX,
     NUM_CLASSES,
@@ -361,8 +362,9 @@ def _palette(n: int) -> list[tuple[int, int, int]]:
 def sample_classification_images(n_per_class: int = 1) -> list[tuple[str, Path]]:
     """Pick a few on-disk crops for the Home page demo, if the dataset is present."""
     found = []
-    for split in ("test", "val", "train"):
-        root = classification_split_dir(split)
+    roots = [classification_split_dir(split) for split in ("test", "val", "train")]
+    roots.append(DEMO_CLASSIFICATION_DIR)
+    for root in roots:
         if not root.exists():
             continue
         for class_name in CLASS_NAMES:
