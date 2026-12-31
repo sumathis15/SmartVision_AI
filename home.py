@@ -12,8 +12,8 @@ if str(ROOT) not in sys.path:
 import streamlit as st
 from PIL import Image
 
-from src.config import CLASS_NAMES, NUM_CLASSES, model_path
-from src.pipeline import keras_available, sample_classification_images, yolo_available
+from src.config import CLASS_NAMES, NUM_CLASSES
+from src.pipeline import sample_classification_images
 from src.ui import DEVELOPER_NAME, LINKEDIN_URL, inject_css, load_metrics, running_on_cloud
 
 st.set_page_config(
@@ -102,18 +102,3 @@ if samples:
             st.image(Image.open(path), caption=name, use_container_width=True)
 else:
     st.caption("Sample crops appear here when `demo_images/classification/` is present. They are optional on the hosted demo.")
-
-st.subheader("Model status")
-cols = st.columns(5)
-for col, name in zip(cols, ("VGG16", "ResNet50", "MobileNetV2", "EfficientNetB0")):
-    with col:
-        if keras_available(name):
-            note = '<span class="ok">Ready</span>'
-        elif model_path(name).exists():
-            note = '<span class="local">Local Keras only</span>'
-        else:
-            note = '<span class="missing">Weights missing</span>'
-        st.markdown(f'<div class="sv-status"><b>{name}</b>{note}</div>', unsafe_allow_html=True)
-with cols[4]:
-    note = '<span class="ok">Ready</span>' if yolo_available() else '<span class="missing">Weights missing</span>'
-    st.markdown(f'<div class="sv-status"><b>YOLOv8</b>{note}</div>', unsafe_allow_html=True)

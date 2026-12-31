@@ -99,14 +99,6 @@ def inject_css():
             font-weight: 500;
             border: 1px solid #d7e2ea;
         }}
-        .sv-status {{
-            border: 1px solid #e4eaf1; border-radius: 12px; padding: 0.7rem 0.8rem;
-            background: #f8fbfd; text-align: center;
-        }}
-        .sv-status b {{ display: block; margin-bottom: 0.2rem; }}
-        .sv-status .ok {{ color: #0e7c66; font-weight: 600; }}
-        .sv-status .local {{ color: #6a4b00; font-size: 0.82rem; }}
-        .sv-status .missing {{ color: #9b2c2c; font-size: 0.82rem; }}
 
         .sv-credit {{
             margin: 1.4rem 0.5rem 0.6rem;

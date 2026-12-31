@@ -24,6 +24,7 @@ Developed by [Sumathi S](https://www.linkedin.com/in/sumathisaravanan). GitHub: 
 - [Demo guide](#16-demo-guide)
 - [Shorter viva flow script](#17-shorter-viva-flow-script)
 - [Detailed explanation script](#18-detailed-explanation-script)
+- [Deep learning and computer vision concepts](#19-deep-learning-and-computer-vision-concepts)
 
 ---
 
@@ -787,3 +788,704 @@ Use this **only** when the examiner says to explain the project in detail and th
 ### Five-sentence version (“briefly”)
 
 “SmartVision AI classifies and detects 25 COCO classes, with no class train. I streamed COCO from Hugging Face, kept 200 quality crops per class, and split 70/15/15 with seed 42. I fine-tuned four ImageNet CNNs; EfficientNetB0 is 80.7 percent on 750 test crops, while the other three CNNs were scored on 375 images. I fine-tuned YOLOv8m with freeze 10; val mAP at 0.5 is 76.3 percent and test is 75.8 percent. A Streamlit app serves them, using TFLite and ONNX on Cloud, and I would not mix those detection and classification numbers or quote the brief’s higher target accuracies as results.”
+
+---
+
+## 19. Deep learning and computer vision concepts
+
+Every concept this project actually uses, with a short viva answer. Quote notebook 02 / 03 and `reports/metrics.json` when they ask for numbers.
+
+### How to use this section
+
+If they ask one word, answer in two sentences: the meaning, then where we used it. The two questions that already came up:
+
+**Activation:** “Hidden Dense layers use ReLU. The classifier output uses softmax over 25 classes.”
+
+**Dropout:** “Dropout randomly drops units while training so the head does not memorize. Rates are 0.5, 0.4, 0.3, and 0.4 for VGG, ResNet, MobileNet, and EfficientNet. It is off during the demo.”
+
+---
+
+### A. AI, machine learning, and the task
+
+**What is artificial intelligence?**  
+“A system that does a task that normally needs human judgement. Here it labels objects in images.”
+
+**What is machine learning?**  
+“The model learns patterns from labelled examples instead of hand-written rules. Our labels are the 25 class names.”
+
+**What is deep learning?**  
+“Machine learning with many stacked layers. We use deep CNNs for crops and YOLOv8m for full scenes.”
+
+**What is computer vision?**  
+“Teaching a computer to read images. This project does classification and object detection.”
+
+**What is supervised learning?**  
+“Training with inputs and known answers. Each crop has a class. Each detection image has boxes plus classes.”
+
+**What is image classification?**  
+“One image in, one class out. We classify a single object crop into one of 25 names.”
+
+**What is object detection?**  
+“Find every object and name it. YOLO returns many boxes, each with a class and a confidence.”
+
+**What is multi-class classification?**  
+“Exactly one class from a list. Softmax picks one of 25. Multi-label would allow several classes at once; we do not do that for crops.”
+
+**What is a class / label?**  
+“The name we want the model to predict. The 25 names and their order live in `src/config.py`. That order is the softmax index and the YOLO class id.”
+
+**Why is `train` not a class?**  
+“The brief listed 25 names and excluded `train`. Config asserts that.”
+
+---
+
+### B. Dataset and labels
+
+**What is COCO?**  
+“Common Objects in Context. A large public set of everyday photos with boxes. We use a 25-class subset.”
+
+**What is Hugging Face Datasets?**  
+“A library that can stream a public dataset. We stream `detection-datasets/coco`, train split, instead of downloading all of COCO.”
+
+**What is streaming?**  
+“Read examples one by one. We collect a buffer of 240 images per class, then keep 200 after the quality filter.”
+
+**What is EDA?**  
+“Exploratory Data Analysis. Before saving files, `Smartvision.ipynb` checks image modes, box sizes, aspect ratios, class counts, and objects per image.”
+
+**What is a crop?**  
+“The pixels inside an object box. Classification trains on those crops, saved at 224×224.”
+
+**What is a bounding box?**  
+“A rectangle around an object. Classification uses it to cut the crop. Detection predicts new boxes.”
+
+**What is xywh?**  
+“Box as left-x, top-y, width, height. COCO often uses this in pixels.”
+
+**What is xyxy?**  
+“Box as two corners: x1, y1, x2, y2. The app draws YOLO boxes in this form.”
+
+**What is YOLO label format?**  
+“One text line per object: class id, then center-x, center-y, width, height, all normalized 0 to 1.”
+
+**What is `data.yaml`?**  
+“YOLO’s dataset config: image folders, `nc: 25`, and the class names.”
+
+**Why infer the box format?**  
+“`detect_bbox_format` looks at real samples. We convert to pixels, then to YOLO format. We do not assume COCO xywh without checking.”
+
+**What is clipping a box?**  
+“`clip_xywh` cuts the box to the image. A box with no remaining area is dropped.”
+
+**What is the quality crop filter?**  
+“Tiny boxes are dropped. The cutoff is the 5th percentile of crop areas on this subset, stored as about 106 pixels.”
+
+**What is a percentile?**  
+“A value below which that share of the data sits. The 5th percentile area is smaller than 95% of the crops.”
+
+**What is aspect ratio?**  
+“Width divided by height. About 35% of crops had aspect below 0.5 or above 2, so we letterboxed.”
+
+**What is a stratified split?**  
+“Split each class separately so train, val, and test keep the same 25 names. Ratios are 70 / 15 / 15.”
+
+**What is a random seed?**  
+“A fixed start for shuffling. Seed 42 makes the split and training runs repeatable.”
+
+**What is class balance?**  
+“Each class has a similar number of images. We target 200 crops per class so no class dominates.”
+
+**Train, val, and test?**  
+“Train updates weights. Val chooses checkpoints and early stopping. Test is the held-out score we report.”
+
+**Is our test set official COCO val?**  
+“No. We hold out 15% of the streamed COCO train split, seed 42.”
+
+**What is `image_id` uniqueness?**  
+“Detection writes each scene once. Classification can take several crops from one scene, one per class.”
+
+---
+
+### C. Image preprocessing
+
+**What is a pixel?**  
+“One colour sample in the image. A 224×224 RGB crop has 224 × 224 × 3 numbers.”
+
+**What is RGB?**  
+“Red, green, blue. Models expect 3 channels. `ensure_rgb` converts other modes. RGBA is pasted on black.”
+
+**What is a colour mode?**  
+“How PIL stores the image, such as RGB, RGBA, or L. EDA counted the modes in the stream.”
+
+**What is resize?**  
+“Change the image to the model’s input size. CNN uses 224. YOLO uses 640.”
+
+**What is LANCZOS / bilinear?**  
+“Resize filters. Training crops and CNN inference use LANCZOS. YOLO ONNX letterbox uses bilinear.”
+
+**What is letterbox?**  
+“Resize so the long side fits, then pad the short side. Aspect ratio stays. Training crops pad with black. YOLO ONNX pads with grey 114.”
+
+**What is stretch resize?**  
+“Force the image to a square and ignore aspect ratio. Live CNN upload currently does this (`letterbox=False`).”
+
+**What is box padding (`PAD_FRAC`)?**  
+“Grow the box by 0.22 on each side before cropping, then clip to the image. The CNN sees a little background around the object.”
+
+**What is normalization?**  
+“Scale pixel values to the range the network expects. Saved CNN models already contain each backbone’s `preprocess_input`. The app feeds 0–255 RGB.”
+
+**What is `preprocess_input`?**  
+“The ImageNet recipe for that backbone, such as VGG mean subtraction or MobileNet scaling to −1…1. It is a layer inside the Keras model.”
+
+**Why not use `IMAGENET_MEAN` / `IMAGENET_STD` in the app?**  
+“Those constants sit in config and are unused at inference. Each model’s own `preprocess_input` does the scaling.”
+
+**What is NHWC vs NCHW?**  
+“Channel order. Keras uses NHWC: batch, height, width, channels. YOLO ONNX uses NCHW: batch, channels, height, width.”
+
+**What is JPEG quality 95?**  
+“How strongly the crop is compressed when saved. Higher quality keeps more detail.”
+
+**What is Pillow (PIL)?**  
+“The image library the app uses to open, convert, crop, resize, and draw boxes.”
+
+**What is OpenCV?**  
+“A computer-vision library. Ultralytics YOLO depends on it. The Streamlit pipeline itself opens images with Pillow.”
+
+---
+
+### D. Data augmentation
+
+**What is data augmentation?**  
+“Random changes to training images so the model sees more variety. The label stays the same. Val and test stay clean.”
+
+**Horizontal flip?**  
+“Mirror left-right. A flipped car is still a car. Notebook 02 uses `RandomFlip("horizontal")`.”
+
+**Rotation?**  
+“Turn the crop by up to 15 degrees. Fill uses nearest pixels.”
+
+**Brightness and contrast?**  
+“Make the crop lighter, darker, flatter, or punchier by up to 20%. Helps with lighting changes.”
+
+**Zoom?**  
+“Random zoom of 0.15. The object looks closer or farther.”
+
+**Translation?**  
+“Shift the crop by up to 5% in x and y.”
+
+**Colour jitter?**  
+“Random saturation 0.7–1.3 and hue ±0.05, then clip back to 0–255.”
+
+**What is mosaic?**  
+“YOLO training stitches four images into one. `close_mosaic=10` turns mosaic off for the last 10 epochs so the net finishes on normal images.”
+
+**What is MixUp?**  
+“Blend two images and their labels. YOLO training sets `mixup=0.1`. CNN MixUp is not in the submitted classification recipe.”
+
+**What is TTA?**  
+“Test-time augmentation: predict on the image and a flipped copy, then combine. EfficientNet JSON records horizontal-flip TTA accuracy 0.816. The app does not run TTA.”
+
+**What is `tf.data`?**  
+“TensorFlow’s input pipeline. Notebook 02 decodes JPEGs, shuffles train, applies augmentation, batches, and prefetches.”
+
+---
+
+### E. Neural network basics
+
+**What is a neuron / unit?**  
+“A small compute step: weighted sum of inputs, plus bias, then activation.”
+
+**What is a weight?**  
+“A learned multiplier. Training changes weights so predictions match labels.”
+
+**What is a bias?**  
+“A learned offset added after the weighted sum.”
+
+**What is a layer?**  
+“A group of units that transform the data. CNNs stack convolution, pooling, and dense layers.”
+
+**What is a Dense / fully connected layer?**  
+“Every input connects to every output. Our CNN heads use Dense + ReLU, then Dense + softmax.”
+
+**What is a forward pass?**  
+“Push the image through the layers to get scores. The app only does this.”
+
+**What is a logit?**  
+“A raw score before softmax or before the final class decision. Softmax turns 25 logits into probabilities.”
+
+**What is a loss function?**  
+“A number for how wrong the prediction is. Training tries to lower it.”
+
+**What is sparse categorical crossentropy?**  
+“Classification loss when the label is an integer 0–24. It punishes a low softmax score on the true class. Sparse means we store the class id, not a 25-long one-hot vector.”
+
+**What is a gradient?**  
+“How much the loss would change if a weight changed a little.”
+
+**What is backpropagation?**  
+“The backward pass. It sends the loss gradient back through every layer so each weight knows how to change.”
+
+**What is an optimizer?**  
+“The rule that updates weights from gradients. CNNs use Adam. YOLO uses AdamW.”
+
+**What is Adam?**  
+“An optimizer that adapts the step size for each weight. Notebook 02 uses it for all four CNNs.”
+
+**What is AdamW?**  
+“Adam plus decoupled weight decay. YOLO notebook 03 sets `optimizer="AdamW"`.”
+
+**What is weight decay?**  
+“A small penalty on large weights. It is a form of regularization. AdamW applies it.”
+
+**What is a learning rate?**  
+“How big each update is. CNN stage 1 uses `1e-3` or `1e-4`. Stage 2 uses `1e-5`. YOLO uses `lr0=0.0003`.”
+
+**What is `lrf`?**  
+“YOLO’s final learning-rate fraction. Notebook 03 sets `lrf=0.01`, so the LR ends near 1% of `lr0`.”
+
+**What is ReduceLROnPlateau?**  
+“If val loss stops improving for 3 epochs, multiply the CNN learning rate by 0.5, down to `1e-7`.”
+
+**What is an epoch?**  
+“One full pass over the training set.”
+
+**What is a batch?**  
+“A small group of images in one update. CNN batch is 16 in notebook 02. YOLO batch is 8.”
+
+**What is an iteration / step?**  
+“One batch update. Many steps make one epoch.”
+
+**What is a GPU / T4?**  
+“A graphics processor that trains nets quickly. Notebooks 02 and 03 are written for a Colab T4.”
+
+**What is float32?**  
+“32-bit floating point. Notebook 02 pins `mixed_precision` to float32 for every CNN.”
+
+**What is mixed precision?**  
+“Train some ops in 16-bit to save memory. The brief mentioned it for EfficientNet. The submitted notebook forces float32 because mixed precision is easy to get wrong with softmax.”
+
+**What is a checkpoint?**  
+“A saved weight file. `ModelCheckpoint` keeps the epoch with the best `val_accuracy`.”
+
+**What is inference?**  
+“Run a trained model on a new image. The Streamlit app is inference only.”
+
+**What is training vs inference mode?**  
+“Dropout and some BatchNorm behaviour differ. Keras uses `training=False` at predict time. Saved backbones are also called with `training=False` in the builders.”
+
+---
+
+### F. Activation functions
+
+**What is an activation function?**  
+“A non-linear function after a layer. Without it, stacked layers act like one linear map and cannot learn shapes, textures, or object parts.”
+
+**What is ReLU?**  
+“Rectified Linear Unit: `max(0, x)`. Negatives become 0. Positives pass through. CNN heads use ReLU on the Dense layer.”
+
+**Where is ReLU in this project?**  
+“VGG Dense 256, ResNet Dense 256, MobileNet Dense 128, EfficientNet Dense 256, all with `activation="relu"`.”
+
+**Why ReLU in hidden layers?**  
+“It is cheap, and gradients stay healthy for positive values. Deep nets train faster than with sigmoid.”
+
+**What is softmax?**  
+“The last classification activation. It turns 25 scores into positive numbers that sum to 1. The largest is top-1.”
+
+**What is sigmoid?**  
+“Squashes one score to 0–1. It fits yes/no or independent labels. Our crop task is one-of-25, so the output is softmax.”
+
+**ReLU vs softmax here?**  
+“ReLU sits inside the head. Softmax sits only at the end and picks one class.”
+
+**What activation does YOLO use inside?**  
+“YOLOv8 hidden layers use SiLU, a smooth ReLU-like curve. We did not change that. The detect head outputs box values and 25 class scores per candidate.”
+
+**What is SiLU?**  
+“Sigmoid Linear Unit: `x * sigmoid(x)`. It is smooth around zero. Ultralytics YOLOv8 uses it by default.”
+
+**Softmax vs YOLO class scores?**  
+“Classification softmax is one 25-vector for the whole crop. YOLO scores each candidate box. The ONNX path takes the max class score, then NMS.”
+
+---
+
+### G. Dropout, BatchNorm, and other regularization
+
+**What is regularization?**  
+“Any method that helps the model work on new images, not only the training set.”
+
+**What is overfitting?**  
+“The model memorizes training images and does worse on new ones. Train score high, val score lower.”
+
+**What is underfitting?**  
+“The model is too weak or not trained enough. Train and val scores both stay low.”
+
+**What is dropout?**  
+“During training, dropout randomly turns off a fraction of units in that layer. The net cannot rely on one path. At inference, dropout is off and every unit is used.”
+
+**What dropout rates did we use?**  
+“VGG16: 0.5. ResNet50: 0.4. MobileNetV2: 0.3. EfficientNetB0 in notebook 02: two Dropout 0.4 layers. `src/models.py` EfficientNet builder uses one Dropout 0.4. Quote the notebook for the submitted run.”
+
+**Why those dropout rates?**  
+“VGG’s Flatten + Dense 256 is large, so dropout is 0.5. MobileNet’s head is smaller, so 0.3 is enough.”
+
+**Is dropout on in the demo?**  
+“No. The app only runs inference, so dropout is off.”
+
+**What is Batch Normalization?**  
+“It rescales a layer’s outputs using batch mean and variance, then learned scale and shift. Training becomes stabler.”
+
+**Where is BatchNorm in this project?**  
+“ResNet, MobileNet, and EfficientNet backbones contain BatchNorm. The submitted EfficientNet head also adds BatchNorm before and after Dense 256. VGG16 has no BatchNorm.”
+
+**Why freeze BatchNorm in stage 2?**  
+“Small batches would rewrite pretrained running statistics. Notebook 02 freezes BN on ResNet, MobileNet, and EfficientNet. VGG uses `freeze_bn=False` because it has no BN.”
+
+**What is early stopping?**  
+“Stop when val accuracy stops improving, then restore the best weights. Stage 1 patience is 5, EfficientNet stage 1 is 4, stage 2 is 8. YOLO patience is 15.”
+
+**What is ModelCheckpoint?**  
+“Save the model only when `val_accuracy` improves.”
+
+**Why not unfreeze the full EfficientNet?**  
+“Notebook 02 prints that a full unfreeze overfits this small set. Stage 2 opens the last 80 layers only.”
+
+**What is catastrophic forgetting?**  
+“A high learning rate can wipe pretrained features. Stage-2 CNN LR is `1e-5`. YOLO uses freeze-10 and `lr0=0.0003` for the same reason.”
+
+---
+
+### H. CNN building blocks
+
+**What is a CNN?**  
+“Convolutional Neural Network. It learns filters for edges, textures, and parts, then predicts a class.”
+
+**Why CNN rather than a plain dense net?**  
+“An image is a 2D grid. Convolution keeps that layout and reuses one filter across the image. A dense net on raw pixels would need far more weights.”
+
+**What is a convolution?**  
+“A small kernel slides over the input and writes a feature map. Early layers see edges. Later layers see parts.”
+
+**What is a kernel / filter?**  
+“The small weight grid used in a convolution, often 3×3.”
+
+**What is a feature map?**  
+“The image-shaped output of a convolution. Each channel is one learned pattern.”
+
+**What is stride?**  
+“How far the kernel moves each step. Stride 2 shrinks the map.”
+
+**What is padding in a convolution?**  
+“Extra border pixels so the kernel can cover the edges. This is separate from `PAD_FRAC` box padding.”
+
+**What is pooling?**  
+“Downsampling that keeps a strong value in a small window, often max pooling. The map gets smaller.”
+
+**What is a receptive field?**  
+“The input region that one deep unit can see. Deeper layers see larger parts of the object.”
+
+**What is translation tolerance?**  
+“A CNN can still recognise an object if it moves a little, because the same filter is reused across the image.”
+
+**What is Flatten?**  
+“Unroll the last feature map into one long vector. VGG16 uses Flatten before Dense 256.”
+
+**What is Global Average Pooling?**  
+“Average each channel of the last feature map into one number. ResNet, MobileNet, and EfficientNet use `GlobalAveragePooling2D`. The head stays small.”
+
+**What is `include_top=False`?**  
+“Load the ImageNet backbone without its original 1000-class classifier. We attach our own 25-class head.”
+
+**What is a backbone?**  
+“The convolutional feature extractor.”
+
+**What is a head?**  
+“The layers that turn features into the task output: 25-way softmax, or YOLO’s detect layers.”
+
+---
+
+### I. The four CNN architectures
+
+**What is VGG16?**  
+“A deep stack of 3×3 convolutions and pooling, 16 weight layers. Simple and large. Our file is about 254 MB. Head: Flatten → Dense 256 ReLU → Dropout 0.5 → softmax.”
+
+**What is ResNet50?**  
+“A 50-layer residual network. Skip connections add a block’s input to its output, so deep nets train without vanishing gradients. Head: GAP → Dense 256 → Dropout 0.4 → softmax.”
+
+**What is a residual / skip connection?**  
+“A shortcut that adds the input of a block to its output. The block learns a residual change. That is ResNet’s main idea.”
+
+**What is a vanishing gradient?**  
+“In a very deep net, early-layer gradients can shrink toward zero, so those layers barely learn. Residuals help.”
+
+**What is MobileNetV2?**  
+“A light CNN for phones. It uses depthwise separable convolutions and inverted residuals. Our file is about 28 MB. Head: GAP → Dense 128 → Dropout 0.3 → softmax.”
+
+**What is a depthwise separable convolution?**  
+“Split a normal convolution into a per-channel filter, then a 1×1 mix across channels. Fewer weights, faster inference.”
+
+**What is an inverted residual?**  
+“MobileNetV2’s block: expand channels, depthwise conv, then project back, with a skip when shapes match.”
+
+**What is EfficientNetB0?**  
+“A CNN scaled in depth, width, and input resolution together. B0 is the smallest EfficientNet. Submitted test accuracy is 80.7% on 750 crops. Head uses GAP, BatchNorm, Dense 256, Dropout 0.4, softmax.”
+
+**What is compound scaling?**  
+“Grow depth, width, and resolution with one factor. EfficientNet’s design rule.”
+
+**What is MBConv?**  
+“EfficientNet’s mobile inverted bottleneck block, with squeeze-and-excitation.”
+
+**What is squeeze-and-excitation?**  
+“A small gate that reweights channels so useful feature maps count more.”
+
+**Why four CNNs?**  
+“The brief asked for VGG16, ResNet50, MobileNetV2, and EfficientNetB0 so we can compare accuracy, size, and speed.”
+
+**Which CNN is the submitted best?**  
+“EfficientNetB0, stored as `best_classification_model`. Its test set has 750 images. The other three CNNs are recorded on 375 images.”
+
+---
+
+### J. Transfer learning and fine-tuning
+
+**What is transfer learning?**  
+“Start from weights trained on a large set, then adapt to our 25 classes. CNNs start from ImageNet. YOLO starts from COCO.”
+
+**What is ImageNet pretraining?**  
+“The CNN already learned general visual features from 1000 classes. We replace that top with a 25-way head.”
+
+**What is feature extraction?**  
+“Freeze the backbone and train only the new head. Stage 1 for VGG, MobileNet, and EfficientNet does this.”
+
+**What is fine-tuning?**  
+“Unfreeze some later backbone layers and train them slowly so features adapt to our crops.”
+
+**What is two-stage training?**  
+“Stage 1: train the head. Stage 2: unfreeze last blocks at Adam `1e-5`. Notebook 02 uses this for all four CNNs.”
+
+**What did we unfreeze?**  
+“VGG last 8 layers. ResNet last 20 in stage 1, then last 40. MobileNet last 40. EfficientNet last 80.”
+
+**Why freeze early layers?**  
+“Early layers already detect edges and textures. Later layers are more task-specific. Freezing early layers also saves compute and reduces overfitting.”
+
+**Why not train from scratch?**  
+“About 200 images per class is small for a deep net. ImageNet and COCO weights already know everyday objects.”
+
+**What is `weights="imagenet"`?**  
+“Keras loads the public ImageNet checkpoint for that backbone.”
+
+---
+
+### K. YOLO and object detection
+
+**What is YOLO?**  
+“You Only Look Once. A one-stage detector: one forward pass predicts boxes and classes for the whole image.”
+
+**What is a one-stage detector?**  
+“It predicts boxes and classes together. A two-stage detector first proposes regions, then classifies them. YOLO is one-stage, so it is fast.”
+
+**What is YOLOv8m?**  
+“Ultralytics medium YOLOv8. The submitted detector. This repo has no recorded comparison of n/s/l/x sizes.”
+
+**What is Ultralytics?**  
+“The Python library that trains and runs YOLOv8. Local detection uses `yolov8_best.pt`.”
+
+**What is PyTorch here?**  
+“YOLOv8 is a PyTorch model. TensorFlow/Keras runs the four CNNs.”
+
+**What is the YOLO backbone, neck, and head?**  
+“Backbone extracts features. Neck mixes features from several scales so small and large objects both work. Head predicts boxes and class scores.”
+
+**What is a feature pyramid / multi-scale detection?**  
+“Detect on several feature-map sizes. Small maps see large objects. Large maps see small objects.”
+
+**What is anchor-free detection?**  
+“YOLOv8 predicts boxes from feature-map points without a fixed list of anchor shapes.”
+
+**What is `pretrained=True`?**  
+“Start YOLO from COCO weights in `yolov8m.pt`.”
+
+**What is `freeze=10`?**  
+“Keep the first 10 YOLO modules frozen. Later layers and the 25-class head adapt. Notebook 03 says a high LR on the full net erases COCO features.”
+
+**What did we fine-tune in YOLO?**  
+“We started from COCO-pretrained YOLOv8m, froze 10 modules, and trained the rest on our 25-class folder: 40 epochs, batch 8, image size 640, AdamW, `lr0=0.0003`.”
+
+**What is YOLO image size 640?**  
+“The detector resizes the scene to 640×640. Classification CNNs use 224.”
+
+**What is a confidence threshold?**  
+“Drop boxes whose score is below the cutoff. App default is 0.50. The slider goes from 0.10 to 0.90.”
+
+**What is IoU?**  
+“Intersection over Union: overlap area divided by union area, from 0 to 1. mAP@0.5 needs IoU at least 0.5 and the same class.”
+
+**What is NMS?**  
+“Non-Maximum Suppression. Keep the highest-score box, drop other same-class boxes with IoU above 0.45.”
+
+**What is objectness / box confidence?**  
+“How sure YOLO is that a box contains an object of that class. The table shows this as confidence.”
+
+**What is multi-object detection?**  
+“One scene can contain several of the 25 classes. YOLO can return many boxes.”
+
+**What is occlusion?**  
+“One object hides part of another. Detection and classification both get harder.”
+
+**What is CNN verify?**  
+“Crop each YOLO box and classify it with the best CNN. The UI shows agree or disagree. Boxes stay where YOLO put them. Verify is not part of mAP.”
+
+**What is post-processing?**  
+“After the raw YOLO output: confidence filter, NMS, clip boxes to the image, then draw labels.”
+
+**What does the ONNX detector do?**  
+“Letterbox to 640, divide by 255, run ONNX Runtime, decode boxes, map them back to the original photo, then per-class NMS in Python.”
+
+---
+
+### L. Evaluation metrics
+
+**What is accuracy?**  
+“Fraction of test crops whose top-1 class is correct. EfficientNet: 80.7% on 750 crops.”
+
+**What is top-1?**  
+“The class with the highest softmax score. That is the app’s answer.”
+
+**What is top-5?**  
+“The true class is among the five highest scores. EfficientNet top-5 was not recorded.”
+
+**What is precision?**  
+“Of the items predicted as a class, how many were right.”
+
+**What is recall?**  
+“Of the true items of a class, how many we found.”
+
+**What is F1?**  
+“Harmonic mean of precision and recall. It is high only when both are high.”
+
+**What is macro average?**  
+“Compute the metric per class, then average the 25 values equally. Macro F1 is the classification summary next to accuracy.”
+
+**What is support?**  
+“How many test images a class has. EfficientNet support is 30 per class.”
+
+**What is a confusion matrix?**  
+“A 25×25 table: rows are true classes, columns are predicted classes. Off-diagonal cells are mistakes. Files: `reports/figures/cm_*.png`.”
+
+**What is a classification report?**  
+“scikit-learn’s per-class precision, recall, F1, and support.”
+
+**What is mAP@0.5?**  
+“Mean Average Precision over 25 classes at IoU 0.5. YOLO val 0.763, test 0.758. This is a detection metric.”
+
+**What is average precision (AP)?**  
+“Area under one class’s precision-recall curve. mAP is the mean of the 25 APs.”
+
+**What is mAP@0.5:0.95?**  
+“Average mAP over IoU thresholds from 0.5 to 0.95. Ours is about 0.57, so boxes are often roughly right and less often tight.”
+
+**What is YOLO precision and recall?**  
+“Val P 0.782, R 0.660. Test P 0.726, R 0.669. These count detections, not crop accuracy.”
+
+**What is FPS?**  
+“Frames per second. JSON stores 30.59 for YOLO. The file does not name the hardware.”
+
+**What is inference time?**  
+“Milliseconds per image stored at eval. Do not treat those numbers as this laptop’s speed.”
+
+**What is model size?**  
+“Weight-file megabytes. MobileNet about 28 MB, EfficientNet about 41 MB, ResNet about 173 MB, VGG about 254 MB.”
+
+**What is a learning curve?**  
+“Train and val accuracy or loss vs epoch. Notebook 02 saves `*_history.png`.”
+
+**Home page YOLO number?**  
+“The Home mAP is validation 0.763. Test mAP is 0.758.”
+
+---
+
+### M. Export, deployment, and the app
+
+**What is a `.keras` file?**  
+“The saved TensorFlow model: graph plus weights. Local classification loads these four files.”
+
+**What is TensorFlow / Keras?**  
+“The deep-learning library used to train and run the CNNs.”
+
+**What is TFLite?**  
+“TensorFlow Lite: a smaller exported graph for devices and light servers. Cloud classification uses `best_cnn_dynamic.tflite`.”
+
+**What is dynamic-range quantization?**  
+“TFLite `Optimize.DEFAULT`. Weights are stored more compactly. Notebook 04 writes `best_cnn_dynamic.tflite` at about 24.5 MB.”
+
+**What is ONNX?**  
+“Open Neural Network Exchange: a portable model file. Cloud detection uses `yolov8_best.onnx`.”
+
+**What is ONNX Runtime?**  
+“The engine that runs the ONNX YOLO file on CPU.”
+
+**What is LiteRT?**  
+“The runtime the cloud app uses to run the TFLite classifier (`ai-edge-litert`).”
+
+**What is Git LFS?**  
+“Git Large File Storage. Weight files are large, so git stores pointers unless you `git lfs pull`.”
+
+**What is Streamlit?**  
+“A Python library that turns scripts into a web app. `app.py` uses `st.navigation` for Home, Classification, Detection, Performance, and About.”
+
+**What is model caching?**  
+“`@lru_cache` keeps loaded models in memory so the second prediction does not reload the file.”
+
+**What is Streamlit Community Cloud?**  
+“The intended free host. Free Cloud Python cannot install TensorFlow or PyTorch, so the hosted demo is TFLite plus ONNX.”
+
+**What is Hugging Face in this project?**  
+“We stream the COCO subset from Hugging Face Datasets. The brief also mentioned Spaces for hosting.”
+
+**What is a confidence slider?**  
+“The detection page control. It changes which boxes are kept. IoU stays 0.45 in code.”
+
+**What does the Performance page do?**  
+“It reads `reports/metrics.json` and figure PNGs. It does not re-run the test set.”
+
+---
+
+### N. Tools named in the brief
+
+**Python?**  
+“The language of the notebooks, `src/`, and the Streamlit app.”
+
+**pandas?**  
+“Tables. Metrics pages and notebooks use it for scores and EDA tables.”
+
+**NumPy?**  
+“Arrays. Images become float arrays before the model. Local TensorFlow needs `numpy<2.6`.”
+
+**scikit-learn?**  
+“Metrics: accuracy, precision, recall, F1, confusion matrix, classification report.”
+
+**matplotlib / seaborn / Altair?**  
+“Plots. Notebooks draw EDA, histories, and confusion matrices. The Performance page draws Altair bars.”
+
+**Google Colab?**  
+“The training environment. Dataset notebook can run on CPU. CNN and YOLO notebooks expect a T4 GPU.”
+
+---
+
+### O. One-line memory card
+
+```
+ReLU in the head, softmax at the end
+Dropout 0.5 / 0.4 / 0.3 / 0.4, off at demo
+CNN = conv + pooling + head; 224 crop
+VGG Flatten; others GAP
+ImageNet → 25-class head → last-block fine-tune 1e-5
+YOLO = boxes + classes; freeze 10; 640; NMS IoU 0.45
+Accuracy = crops; mAP = boxes
+Train / val / test; seed 42; letterbox training crops
+Cloud = TFLite + ONNX
+```

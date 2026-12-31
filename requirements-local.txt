@@ -1,6 +1,8 @@
 # Full local / Colab stack (Keras CNNs + Ultralytics YOLO).
 -r requirements.txt
-tensorflow>=2.15.0,<2.17.0
+# TensorFlow 2.22.1 cannot import NumPy 2.6 (np.issubdtype became a C builtin).
+numpy<2.6
+tensorflow>=2.20.0
 ultralytics>=8.2.0
 opencv-python-headless>=4.8.0
 matplotlib>=3.8.0
